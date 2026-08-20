@@ -1,0 +1,52 @@
+# Create the files
+echo '{
+ "name": "ai-commerce-growth",
+ "version": "1.0.0",
+ "main": "index.js",
+ "scripts": {
+ "start": "node index.js"
+ },
+ "dependencies": {
+ "express": "^4.18.2",
+ "openai": "^4.0.0",
+ "dotenv": "^16.0.3"
+ }
+}' > package.json
+
+cat > index.js << 'EOF'
+const express = require('express');
+const { OpenAI } = require('openai');
+require('dotenv').config();
+const app = express();
+const port = process.env.PORT || 3000;
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+app.use(express.json());
+app.get('/health', (req, res) => res.json({ status: 'ok' }));
+app.post('/api/recommend', async (req, res) => {
+ try {
+ const { productCategory, customerProfile } = req.body;
+ const message = await openai.chat.completions.create({
+ model: 'gpt-4',
+ messages: [
+ { role: 'system', content: 'You are an AI commerce assistant that recommends products.' },
+ { role: 'user', content: `Recommend 3 products in ${productCategory} for: ${JSON.stringify(customerProfile)}` }
+ ],
+ max_tokens: 500
+ });
+ res.json({ recommendations: message.choices[0].message.content });
+ } catch (error) {
+ res.status(500).json({ error: error.message });
+ }
+});
+app.listen(port, () => console.log(`Listening on port ${port}`));
+EOF
+
+echo '#!/bin/bash\nnode index.js' > start.sh
+chmod +x start.sh
+
+echo 'OPENAI_API_KEY=your_key_here\nPORT=3000' > .env.example
+
+# Push
+git add .
+git commit -m "Add OpenAI e-commerce starter"
+git push
